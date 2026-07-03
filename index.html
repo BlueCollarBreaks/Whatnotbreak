@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLUE COLLAR BREAKS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+            background: #0a0a0a;
+        }
+        
+        .header-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .team-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .team-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+        }
+        
+        .logo-container {
+            width: 92px;
+            height: 92px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #111;
+            border-radius: 9999px;
+            padding: 12px;
+        }
+        
+        .team-card:hover .logo-container {
+            background: #1f2937;
+            transform: scale(1.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-zinc-200">
+    <div class="max-w-screen-2xl mx-auto">
+        <header class="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50">
+            <div class="px-8 py-6 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-yellow-400 flex items-center justify-center text-zinc-950 font-bold text-3xl rotate-12">⚾</div>
+                    <div>
+                        <div class="header-font text-4xl font-semibold tracking-tighter text-white">BLUE COLLAR</div>
+                        <div class="header-font text-4xl font-semibold tracking-tighter text-yellow-400 -mt-3">BREAKS</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-6">
+                    <select id="break-mode" onchange="changeMode()" 
+                            class="bg-zinc-900 border border-zinc-700 text-white px-6 py-3.5 rounded-2xl focus:outline-none focus:border-yellow-400 text-sm">
+                        <option value="single">SPIN 1 TEAM</option>
+                        <option value="double">SPIN 2 • PICK 1</option>
+                        <option value="inventory">PERSONAL INVENTORY</option>
+                    </select>
+
+                    <button onclick="randomSelect()" 
+                            class="flex items-center gap-x-4 bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-semibold px-10 py-4 rounded-2xl text-lg shadow-inner active:scale-95 transition-all">
+                        <i class="fas fa-dice"></i>
+                        <span id="spin-text">ROLL</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="px-8 py-8 grid grid-cols-12 gap-8">
+            <div class="col-span-12 lg:col-span-4">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+                    <div class="mb-8">
+                        <label class="text-xs uppercase tracking-widest text-zinc-400 block mb-3">BUYER NAME</label>
+                        <div class="flex gap-3">
+                            <input id="buyer-name" type="text" 
+                                   class="flex-1 bg-zinc-950 border border-zinc-700 focus:border-yellow-400 rounded-2xl px-6 py-5 outline-none text-lg"
+                                   placeholder="Enter buyer...">
+                            <button onclick="assignBuyer()" 
+                                    class="px-8 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-semibold">ASSIGN</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 text-center">
+                            <div class="text-emerald-400 text-xs tracking-widest">AVAILABLE</div>
+                            <div id="available-count" class="text-6xl font-bold text-white mt-1">30</div>
+                        </div>
+                        <div class="bg-zinc-950 rounded-2xl p-6 border border-zinc-800 text-center">
+                            <div class="text-red-400 text-xs tracking-widest">SOLD</div>
+                            <div id="sold-count" class="text-6xl font-bold text-white mt-1">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="current-buyer-display" class="mt-8 text-center text-emerald-400 text-xl font-medium min-h-[2rem]"></div>
+            </div>
+
+            <div class="col-span-12 lg:col-span-8">
+                <div id="teams-grid" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <div class="px-8 pb-12">
+            <div class="flex justify-between items-baseline mb-6 border-b border-zinc-800 pb-4">
+                <h2 class="text-2xl font-semibold text-white">Break History</h2>
+                <button onclick="clearHistory()" class="flex items-center gap-2 text-red-400 hover:text-red-500">
+                    <i class="fas fa-trash-alt"></i> CLEAR
+                </button>
+            </div>
+            <div id="history-log" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="random-modal" class="hidden fixed inset-0 bg-black/95 flex items-center justify-center z-50 p-4">
+        <div class="bg-zinc-900 border border-yellow-400/30 w-full max-w-lg rounded-3xl overflow-hidden">
+            <div class="px-10 py-8">
+                <div id="modal-header" class="text-center text-yellow-400 font-medium tracking-[3px] text-sm mb-8">LIVE SPIN</div>
+                <div id="modal-content" class="min-h-[280px]"></div>
+            </div>
+            <div class="p-5 border-t border-zinc-800">
+                <button onclick="closeModal()" class="w-full py-5 bg-zinc-800 hover:bg-zinc-700 rounded-2xl text-lg font-medium">DONE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const mlbTeams = [
+            { id: 1, name: "Arizona Diamondbacks", abbr: "ARI", color: "#A71930", logo: "https://www.mlbstatic.com/team-logos/109.svg" },
+            { id: 2, name: "Atlanta Braves", abbr: "ATL", color: "#CE1141", logo: "https://www.mlbstatic.com/team-logos/144.svg" },
+            { id: 3, name: "Baltimore Orioles", abbr: "BAL", color: "#DF4600", logo: "https://www.mlbstatic.com/team-logos/110.svg" },
+            { id: 4, name: "Boston Red Sox", abbr: "BOS", color: "#BD3039", logo: "https://www.mlbstatic.com/team-logos/111.svg" },
+            { id: 5, name: "Chicago Cubs", abbr: "CHC", color: "#0E4A7E", logo: "https://www.mlbstatic.com/team-logos/112.svg" },
+            { id: 6, name: "Chicago White Sox", abbr: "CWS", color: "#000000", logo: "https://www.mlbstatic.com/team-logos/145.svg" },
+            { id: 7, name: "Cincinnati Reds", abbr: "CIN", color: "#C60101", logo: "https://www.mlbstatic.com/team-logos/113.svg" },
+            { id: 8, name: "Cleveland Guardians", abbr: "CLE", color: "#0C2340", logo: "https://www.mlbstatic.com/team-logos/114.svg" },
+            { id: 9, name: "Colorado Rockies", abbr: "COL", color: "#33006F", logo: "https://www.mlbstatic.com/team-logos/115.svg" },
+            { id: 10, name: "Detroit Tigers", abbr: "DET", color: "#0C2C56", logo: "https://www.mlbstatic.com/team-logos/116.svg" },
+            { id: 11, name: "Houston Astros", abbr: "HOU", color: "#EB6E1F", logo: "https://www.mlbstatic.com/team-logos/117.svg" },
+            { id: 12, name: "Kansas City Royals", abbr: "KC", color: "#004874", logo: "https://www.mlbstatic.com/team-logos/118.svg" },
+            { id: 13, name: "Los Angeles Angels", abbr: "LAA", color: "#BA0021", logo: "https://www.mlbstatic.com/team-logos/108.svg" },
+            { id: 14, name: "Los Angeles Dodgers", abbr: "LAD", color: "#005A9C", logo: "https://www.mlbstatic.com/team-logos/119.svg" },
+            { id: 15, name: "Miami Marlins", abbr: "MIA", color: "#00A3E0", logo: "https://www.mlbstatic.com/team-logos/146.svg" },
+            { id: 16, name: "Milwaukee Brewers", abbr: "MIL", color: "#12284B", logo: "https://www.mlbstatic.com/team-logos/158.svg" },
+            { id: 17, name: "Minnesota Twins", abbr: "MIN", color: "#002B5C", logo: "https://www.mlbstatic.com/team-logos/142.svg" },
+            { id: 18, name: "New York Mets", abbr: "NYM", color: "#004B8D", logo: "https://www.mlbstatic.com/team-logos/121.svg" },
+            { id: 19, name: "New York Yankees", abbr: "NYY", color: "#003087", logo: "https://www.mlbstatic.com/team-logos/147.svg" },
+            { id: 20, name: "Oakland Athletics", abbr: "OAK", color: "#003831", logo: "https://www.mlbstatic.com/team-logos/133.svg" },
+            { id: 21, name: "Philadelphia Phillies", abbr: "PHI", color: "#E81828", logo: "https://www.mlbstatic.com/team-logos/143.svg" },
+            { id: 22, name: "Pittsburgh Pirates", abbr: "PIT", color: "#FDB827", logo: "https://www.mlbstatic.com/team-logos/134.svg" },
+            { id: 23, name: "San Diego Padres", abbr: "SD", color: "#2F5F98", logo: "https://www.mlbstatic.com/team-logos/135.svg" },
+            { id: 24, name: "San Francisco Giants", abbr: "SF", color: "#FD5A1E", logo: "https://www.mlbstatic.com/team-logos/137.svg" },
+            { id: 25, name: "Seattle Mariners", abbr: "SEA", color: "#0C2C56", logo: "https://www.mlbstatic.com/team-logos/136.svg" },
+            { id: 26, name: "St. Louis Cardinals", abbr: "STL", color: "#C41E3A", logo: "https://www.mlbstatic.com/team-logos/138.svg" },
+            { id: 27, name: "Tampa Bay Rays", abbr: "TB", color: "#092C5E", logo: "https://www.mlbstatic.com/team-logos/139.svg" },
+            { id: 28, name: "Texas Rangers", abbr: "TEX", color: "#C0111F", logo: "https://www.mlbstatic.com/team-logos/140.svg" },
+            { id: 29, name: "Toronto Blue Jays", abbr: "TOR", color: "#134A8E", logo: "https://www.mlbstatic.com/team-logos/141.svg" },
+            { id: 30, name: "Washington Nationals", abbr: "WSH", color: "#AB0003", logo: "https://www.mlbstatic.com/team-logos/120.svg" }
+        ];
+
+        let boughtTeams = new Set();
+        let currentBuyer = "";
+        let currentMode = "single";
+        let history = [];
+        let tempTeams = [];
+
+        function createTeamCard(team) {
+            const card = document.createElement('div');
+            card.className = `team-card bg-zinc-900 border border-zinc-800 rounded-3xl p-6 cursor-pointer relative`;
+            card.innerHTML = `
+                <div class="flex justify-center mb-6">
+                    <div class="logo-container">
+                        <img src="${team.logo}" alt="${team.name}" class="w-full h-full object-contain">
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="font-semibold text-sm text-zinc-300">${team.name}</div>
+                </div>
+                <div class="bought-overlay hidden absolute inset-0 bg-black/75 rounded-3xl flex items-center justify-center pointer-events-none">
+                    <div class="bg-red-600 text-white text-xl font-black tracking-widest px-10 py-3 rotate-12">SOLD OUT</div>
+                </div>
+            `;
+            card.dataset.id = team.id;
+            
+            // Toggle sold status on click
+            card.addEventListener('click', (e) => {
+                e.stopImmediatePropagation();
+                toggleSold(card, team.id);
+            });
+            
+            return card;
+        }
+
+        function toggleSold(card, id) {
+            if (boughtTeams.has(id)) {
+                // Unsold
+                boughtTeams.delete(id);
+                const overlay = card.querySelector('.bought-overlay');
+                if (overlay) overlay.classList.add('hidden');
+                card.style.opacity = "1";
+                card.style.pointerEvents = "auto";
+            } else {
+                // Mark as sold
+                boughtTeams.add(id);
+                const overlay = card.querySelector('.bought-overlay');
+                if (overlay) overlay.classList.remove('hidden');
+                card.style.opacity = "0.45";
+                card.style.pointerEvents = "auto"; // still allow toggle
+            }
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('available-count').textContent = 30 - boughtTeams.size;
+            document.getElementById('sold-count').textContent = boughtTeams.size;
+        }
+
+        function assignBuyer() {
+            currentBuyer = document.getElementById('buyer-name').value.trim() || "Guest Buyer";
+            document.getElementById('current-buyer-display').innerHTML = `<span class="text-emerald-400">Next:</span> ${currentBuyer}`;
+            document.getElementById('buyer-name').value = '';
+        }
+
+        function changeMode() {
+            currentMode = document.getElementById('break-mode').value;
+            document.getElementById('spin-text').textContent = currentMode === "double" ? "SPIN 2" : "ROLL";
+        }
+
+        async function randomSelect() {
+            const available = mlbTeams.filter(t => !boughtTeams.has(t.id));
+            if (available.length === 0) return alert("All teams are sold!");
+
+            const modal = document.getElementById('random-modal');
+            const header = document.getElementById('modal-header');
+            const content = document.getElementById('modal-content');
+
+            modal.classList.remove('hidden');
+            header.textContent = "SPINNING...";
+            content.innerHTML = `<div class="flex justify-center"><div class="animate-spin text-6xl">⚾</div></div>`;
+
+            playCheer();
+
+            const cycleCount = currentMode === "double" ? 26 : 19;
+            let last = null;
+
+            for (let i = 0; i < cycleCount; i++) {
+                let fake = available[Math.floor(Math.random() * available.length)];
+                while (fake === last) fake = available[Math.floor(Math.random() * available.length)];
+                last = fake;
+
+                content.innerHTML = `
+                    <div class="flex justify-center mb-6">
+                        <div class="w-28 h-28 bg-zinc-800 rounded-2xl p-4 flex items-center justify-center">
+                            <img src="${fake.logo}" class="max-h-full">
+                        </div>
+                    </div>
+                    <div class="text-center font-medium">${fake.name}</div>
+                `;
+                await new Promise(resolve => setTimeout(resolve, 70));
+            }
+
+            if (currentMode === "double") {
+                let t1 = available[Math.floor(Math.random() * available.length)];
+                let t2 = t1;
+                while (t2.id === t1.id) t2 = available[Math.floor(Math.random() * available.length)];
+
+                tempTeams = [t1, t2];
+
+                content.innerHTML = `
+                    <div class="text-yellow-400 text-center mb-6 text-sm tracking-widest">PICK ONE FOR BUYER</div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div onclick="pickTeam(0)" class="cursor-pointer p-4 border border-transparent hover:border-yellow-400 rounded-3xl text-center transition-all">
+                            <div class="flex justify-center mb-4">
+                                <div class="w-20 h-20 p-3 bg-zinc-800 rounded-2xl">
+                                    <img src="${t1.logo}" class="h-full w-full object-contain">
+                                </div>
+                            </div>
+                            <div class="font-medium">${t1.name}</div>
+                        </div>
+                        <div onclick="pickTeam(1)" class="cursor-pointer p-4 border border-transparent hover:border-yellow-400 rounded-3xl text-center transition-all">
+                            <div class="flex justify-center mb-4">
+                                <div class="w-20 h-20 p-3 bg-zinc-800 rounded-2xl">
+                                    <img src="${t2.logo}" class="h-full w-full object-contain">
+                                </div>
+                            </div>
+                            <div class="font-medium">${t2.name}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const winner = available[Math.floor(Math.random() * available.length)];
+                finalizeSpin(winner);
+            }
+        }
+
+        window.pickTeam = function(idx) {
+            finalizeSpin(tempTeams[idx]);
+        };
+
+        function finalizeSpin(winner) {
+            const content = document.getElementById('modal-content');
+            const header = document.getElementById('modal-header');
+            
+            header.textContent = "HIT ASSIGNED";
+            content.innerHTML = `
+                <div class="flex justify-center mb-6">
+                    <div class="w-36 h-36 p-6 bg-zinc-800 rounded-3xl">
+                        <img src="${winner.logo}" class="h-full w-full object-contain">
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="font-semibold text-2xl">${winner.name}</div>
+                    ${currentBuyer ? `<div class="text-emerald-400 mt-4">${currentBuyer}</div>` : ''}
+                </div>
+            `;
+
+            addToHistory(winner);
+            highlightCard(winner.id);
+            playBatCrack();
+        }
+
+        function highlightCard(id) {
+            const card = document.querySelector(`[data-id="${id}"]`);
+            if (card) {
+                card.scrollIntoView({ behavior: "smooth", block: "center" });
+                card.classList.add('ring-4', 'ring-yellow-400', 'scale-105');
+                setTimeout(() => card.classList.remove('ring-4', 'ring-yellow-400', 'scale-105'), 2000);
+            }
+        }
+
+        function addToHistory(team) {
+            history.unshift({
+                team: team,
+                buyer: currentBuyer || "No Buyer",
+                time: new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})
+            });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-log');
+            container.innerHTML = '';
+
+            history.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = "bg-zinc-900 border border-zinc-800 rounded-3xl p-6";
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 flex-shrink-0 bg-zinc-800 rounded-2xl p-2">
+                            <img src="${entry.team.logo}" class="w-full h-full object-contain">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-medium text-white">${entry.team.name}</div>
+                            <div class="text-emerald-400 text-sm">${entry.buyer}</div>
+                        </div>
+                        <div class="text-xs text-zinc-500 text-right">${entry.time}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            if (history.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500">Spins will appear here</div>`;
+            }
+        }
+
+        function clearHistory() {
+            if (confirm("Clear history?")) {
+                history = [];
+                renderHistory();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('random-modal').classList.add('hidden');
+        }
+
+        let audioCtx;
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playBatCrack() {
+            if (!audioCtx) return;
+            const noise = audioCtx.createBufferSource();
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.8, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            noise.buffer = buffer;
+
+            const lowpass = audioCtx.createBiquadFilter();
+            lowpass.type = 'lowpass';
+            lowpass.frequency.value = 1200;
+
+            const highpass = audioCtx.createBiquadFilter();
+            highpass.type = 'highpass';
+            highpass.frequency.value = 400;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(1.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+
+            noise.connect(highpass).connect(lowpass).connect(gain).connect(audioCtx.destination);
+            noise.start();
+
+            setTimeout(() => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                const oscGain = audioCtx.createGain();
+                oscGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+                osc.connect(oscGain).connect(audioCtx.destination);
+                osc.start();
+            }, 30);
+        }
+
+        function playCheer() {
+            if (!audioCtx) return;
+            const noise = audioCtx.createBufferSource();
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.8, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 850;
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.25;
+            noise.connect(filter).connect(gain).connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function init() {
+            initAudio();
+            const grid = document.getElementById('teams-grid');
+            mlbTeams.forEach(team => grid.appendChild(createTeamCard(team)));
+            updateStats();
+            renderHistory();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
